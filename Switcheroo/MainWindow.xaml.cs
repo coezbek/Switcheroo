@@ -1293,6 +1293,15 @@ namespace Switcheroo
 
             e.Handled = true;
 
+            // Windows waits for the hook to return and gives up after about 300 ms. It then passes
+            // Tab on, so the Windows switcher opens, and after repeated timeouts it removes the hook
+            // altogether. So the hook only swallows the key; the slow work runs once it has returned.
+            // Presses that arrive meanwhile queue up behind it in order.
+            Dispatcher.BeginInvoke(new Action(() => HandleAltTab(e)), DispatcherPriority.Send);
+        }
+
+        private void HandleAltTab(AltTabHookEventArgs e)
+        {
             if (Visibility != Visibility.Visible)
             {
                 // [PROFILE] Start
@@ -1319,6 +1328,17 @@ namespace Switcheroo
                     _altTabAutoSwitch = true;
                     tb.IsEnabled = false;
                     tb.Text = "Press Alt + S to search";
+
+                    // A quick Alt+Tab may have let go of Alt before the switcher had the focus.
+                    // That key-up went to the old window, so ours would never arrive.
+                    if (!IsAltDown())
+                    {
+                        PerfLog.Note("altReleasedEarly");
+                        Opacity = 1;
+                        Switch();
+                        PerfLog.End();
+                        return;
+                    }
                 }
                 Opacity = 1;
                 PerfLog.Mark("hookDone");
@@ -1406,6 +1426,11 @@ namespace Switcheroo
                 await Task.Delay(500);
             }
             Application.Current.Shutdown();
+        }
+
+        private static bool IsAltDown()
+        {
+            return (new KeyboardKey(System.Windows.Forms.Keys.Menu).AsyncState & 0x8000) != 0;
         }
 
         private void ActivateAndFocusMainWindow()
