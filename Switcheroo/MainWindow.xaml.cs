@@ -1356,14 +1356,22 @@ namespace Switcheroo
             if (!PerfLog.Enabled) return;
 
             EventHandler onRendering = null;
+            int frame = 0;
             onRendering = (s, a) =>
             {
-                CompositionTarget.Rendering -= onRendering;
-                PerfLog.Mark("renderStart");
+                // The second frame starts once the first one has been handed to the screen.
+                frame++;
+                PerfLog.Mark(frame == 1 ? "renderStart" : "frame2");
+                if (frame == 2) CompositionTarget.Rendering -= onRendering;
             };
             CompositionTarget.Rendering += onRendering;
 
-            Dispatcher.BeginInvoke(new Action(() => PerfLog.Mark("renderDone")), DispatcherPriority.Loaded);
+            PerfLog.MarkCpu("cpuHook");
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                PerfLog.Mark("renderDone");
+                PerfLog.MarkCpu("cpuRender");
+            }), DispatcherPriority.Loaded);
             Dispatcher.BeginInvoke(new Action(() =>
             {
                 PerfLog.Mark("idle");

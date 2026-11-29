@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Text;
 
 namespace Switcheroo
@@ -16,6 +17,32 @@ namespace Switcheroo
         public static readonly string Path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "switcheroo-perf.log");
 
         public static bool Enabled { get; set; }
+
+        [DllImport("kernel32.dll")]
+        private static extern IntPtr GetCurrentThread();
+
+        [DllImport("kernel32.dll")]
+        private static extern bool GetThreadTimes(IntPtr thread, out long creation, out long exit, out long kernel, out long user);
+
+        private static long _cpuStart;
+
+        // CPU time the calling thread has used so far, in milliseconds.
+        private static long ThreadCpuMs()
+        {
+            long creation, exit, kernel, user;
+            GetThreadTimes(GetCurrentThread(), out creation, out exit, out kernel, out user);
+            return (kernel + user) / 10000;
+        }
+
+        /// <summary>
+        /// Records the CPU time the UI thread used since Begin. Far less than the wall time
+        /// means the thread waited on something else.
+        /// </summary>
+        public static void MarkCpu(string stage)
+        {
+            if (_line == null) return;
+            _line.Append(" ").Append(stage).Append("=").Append(ThreadCpuMs() - _cpuStart);
+        }
 
         private static readonly object Lock = new object();
         private static readonly Stopwatch Clock = Stopwatch.StartNew();
@@ -47,6 +74,7 @@ namespace Switcheroo
         {
             if (!Enabled) return;
             _start = Clock.ElapsedMilliseconds;
+            _cpuStart = ThreadCpuMs();
             _gen0 = GC.CollectionCount(0);
             _gen1 = GC.CollectionCount(1);
             _gen2 = GC.CollectionCount(2);
