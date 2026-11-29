@@ -19,6 +19,7 @@
  */
 
 using System;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Windows.Forms;
 using ManagedWinapi;
@@ -48,14 +49,46 @@ namespace Switcheroo
         private readonly int WM_KEYDOWN = 0x0100;
         private readonly int WM_SYSKEYDOWN = 0x0104;
 
-        // ReSharper disable once PrivateFieldCanBeConvertedToLocalVariable
-        private readonly LowLevelKeyboardHook _lowLevelKeyboardHook;
+        private LowLevelKeyboardHook _lowLevelKeyboardHook;
 
         public AltTabHook()
         {
-            _lowLevelKeyboardHook = new LowLevelKeyboardHook();
-            _lowLevelKeyboardHook.MessageIntercepted += OnMessageIntercepted;
-            _lowLevelKeyboardHook.StartHook();
+            _lowLevelKeyboardHook = StartNewHook();
+        }
+
+        private LowLevelKeyboardHook StartNewHook()
+        {
+            var hook = new LowLevelKeyboardHook();
+            hook.MessageIntercepted += OnMessageIntercepted;
+            hook.StartHook();
+            return hook;
+        }
+
+        /// <summary>
+        /// Installs a fresh hook and removes the old one. Windows silently removes a hook that
+        /// times out too often and never says so, so calling this now and then brings Alt+Tab back.
+        /// </summary>
+        public void Reinstall()
+        {
+            var old = _lowLevelKeyboardHook;
+            try
+            {
+                _lowLevelKeyboardHook = StartNewHook();
+            }
+            catch (Win32Exception ex)
+            {
+                PerfLog.Write("HOOK new hook could not be installed: " + ex.Message);
+                return;
+            }
+            try
+            {
+                old.Dispose();
+            }
+            catch (Win32Exception ex)
+            {
+                // Most likely Windows had already removed it.
+                PerfLog.Write("HOOK old hook could not be removed: " + ex.Message);
+            }
         }
 
         private void OnMessageIntercepted(LowLevelMessage lowLevelMessage, ref bool handled)

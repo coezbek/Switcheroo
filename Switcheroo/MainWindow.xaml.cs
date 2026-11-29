@@ -238,6 +238,10 @@ namespace Switcheroo
         {
             _altTabHook = new AltTabHook();
             _altTabHook.Pressed += AltTabPressed;
+
+            var rehookTimer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(1) };
+            rehookTimer.Tick += (sender, args) => _altTabHook.Reinstall();
+            rehookTimer.Start();
         }
 
         private int _wheelRemainder;
