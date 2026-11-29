@@ -1242,17 +1242,26 @@ namespace Switcheroo
             {
                 _foregroundWindow = SystemWindow.ForegroundWindow;
 
+                // The hotkey carries no time of its own, so keyToHook stays 0 here.
+                PerfLog.Begin("Hotkey", Environment.TickCount);
+
                 // Get the monitor where the mouse cursor is located
                 var cursorMonitor = MonitorHelper.GetMonitorFromCursor();
+                PerfLog.Mark("monitor");
                 // Console.WriteLine($"[DEBUG] hotkey_HotkeyPressed: Got monitor with DPI={(cursorMonitor?.DpiScale.ToString("F2") ?? "null")}");
 
                 LoadData(InitialFocus.NextItem, cursorMonitor);
+                PerfLog.Mark("loadData");
 
                 tb.IsEnabled = true;
                 Show();
+                PerfLog.Mark("show");
                 Activate();
+                PerfLog.Mark("activate");
                 Keyboard.Focus(tb);
                 Opacity = 1;
+                PerfLog.Mark("hookDone");
+                LogWhenOnScreen();
             }
             else
             {
