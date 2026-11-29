@@ -73,7 +73,7 @@ Switcheroo displays windows in five columns:
 - [x] Highlight windows by rule (process name, window title or regex) with a colour and an icon.
 - [x] UI Automation access disabled for speed.
 - [x] Icons load faster: shorter timeout per window and a longer cache.
-- [x] `--perflog` writes the time of each opening stage to `%TEMP%\switcheroo-perf.log`. `--bench <n>` opens the switcher n times and logs each run.
+- [x] `--perflog` writes the time of each opening stage to `%LOCALAPPDATA%\Switcheroo\switcheroo-perf.log`. `--bench <n>` opens the switcher n times and logs each run.
 
 ## New features in Version 0.9.7
 

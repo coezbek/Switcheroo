@@ -9,12 +9,14 @@ namespace Switcheroo
     /// <summary>
     /// Diagnostic log for the time it takes to open the switcher.
     /// Off by default. Start Switcheroo with --perflog to turn it on.
-    /// Writes one line per opening to %TEMP%\switcheroo-perf.log.
+    /// Writes one line per opening to %LOCALAPPDATA%\Switcheroo\switcheroo-perf.log.
+    /// Not %TEMP%: Storage Sense deletes old files there.
     /// Stage times are milliseconds since the hook callback started.
     /// </summary>
     public static class PerfLog
     {
-        public static readonly string Path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "switcheroo-perf.log");
+        public static readonly string Path = System.IO.Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Switcheroo", "switcheroo-perf.log");
 
         public static bool Enabled { get; set; }
 
@@ -60,6 +62,7 @@ namespace Switcheroo
             {
                 lock (Lock)
                 {
+                    Directory.CreateDirectory(System.IO.Path.GetDirectoryName(Path));
                     File.AppendAllText(Path, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff") + " " + text + Environment.NewLine);
                 }
             }
